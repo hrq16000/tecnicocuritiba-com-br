@@ -1,7 +1,6 @@
 // @ts-nocheck — legacy file silenced during TanStack migration (see .lovable/migrate-to-tanstack/tsc-silenced.json)
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { act, render, screen, cleanup, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
 import { WhatsAppFunnel } from "./WhatsAppFunnel";
 import { VIDEO_WARNING } from "@/lib/funnelWarning";
 
@@ -40,11 +39,9 @@ afterEach(() => {
 });
 
 function renderFunnel() {
-  return render(
-    <MemoryRouter>
-      <WhatsAppFunnel />
-    </MemoryRouter>,
-  );
+  // O funil escuta eventos do window; não depende de contexto de rota.
+  // MemoryRouter era do React Router, removido na migração para TanStack.
+  return render(<WhatsAppFunnel />);
 }
 
 async function openFunnel() {
