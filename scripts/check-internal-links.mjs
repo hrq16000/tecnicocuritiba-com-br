@@ -88,6 +88,7 @@ const regressionPaths = [
   "/guias/como-escolher-tecnico-preco-prazo",
   "/servicos/conserto-placa",
   "/seguranca-dos-dados",
+  "/empresa-de-ti-curitiba",
 ];
 for (const url of regressionPaths) {
   if (!paths.includes(url)) throw new Error(`Rota de regressão ausente do sitemap: ${url}`);

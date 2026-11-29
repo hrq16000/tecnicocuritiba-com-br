@@ -72,3 +72,50 @@ test("segurança dos dados: suporte empresarial aponta ao serviço canônico", (
   assert.ok(!page.includes('to="/servicos/suporte-tecnico-empresarial"'), "link legado presente");
   assert.ok(sitemapPaths("public/sitemap-main.xml").has("/suporte-empresas"));
 });
+
+test("polos empresariais: apenas páginas de bairro publicadas recebem link", () => {
+  const page = read("src/pages/EmpresaTICuritiba.tsx");
+  const block = page.match(/const BAIRROS_COMERCIAIS:[^=]+ = \[([\s\S]*?)\];/)?.[1];
+  assert.ok(block, "lista explícita de polos");
+  const entries = [...block.matchAll(/\{ nome: "([^"]+)", path: ("[^"]+"|null) \}/g)]
+    .map((m) => [m[1], m[2] === "null" ? null : JSON.parse(m[2])]);
+  assert.deepEqual(entries, [
+    [
+      "Batel",
+      "/bairros/batel"
+    ],
+    [
+      "Centro",
+      "/bairros/centro"
+    ],
+    [
+      "Centro Cívico",
+      null
+    ],
+    [
+      "Alto da Glória",
+      "/bairros/alto-da-gloria"
+    ],
+    [
+      "Água Verde",
+      "/bairros/agua-verde"
+    ],
+    [
+      "Ecoville",
+      null
+    ],
+    [
+      "Champagnat",
+      null
+    ],
+    [
+      "Rebouças",
+      "/bairros/reboucas"
+    ]
+  ]);
+  const urls = sitemapPaths("public/sitemap-bairros.xml");
+  for (const [, path] of entries) if (path) assert.ok(urls.has(path), `destino fora do sitemap: ${path}`);
+  assert.match(page, /BAIRROS_COMERCIAIS\.map\(\(b\) => b\.path \? \(/);
+  assert.match(page, /to=\{b\.path\}/);
+  assert.doesNotMatch(page, /to=\{\s*`\/bairros\/\$\{b\.slug\}/);
+});
