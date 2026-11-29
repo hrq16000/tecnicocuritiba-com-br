@@ -58,7 +58,7 @@ check(/faqSchema/.test(template) && /breadcrumbSchema/.test(template), "FAQPage 
 const routeTree = readFileSync("src/routeTree.gen.ts", "utf8");
 const links = [...curated.matchAll(/to:\s*"(\/[^"]+)"/g)].map((m) => m[1]);
 for (const l of links) {
-  const known = routeTree.includes(`"${l}"`) || routeTree.includes(`\'${l}\'`) || l.startsWith("/servicos/") || l.startsWith("/problemas/");
+  const known = routeTree.includes(`"${l}"`) || routeTree.includes(`'${l}'`) || l.startsWith("/servicos/") || l.startsWith("/problemas/");
   check(known, `link curado aponta para rota existente: ${l}`);
 }
 
