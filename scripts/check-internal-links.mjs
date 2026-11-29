@@ -86,6 +86,8 @@ const regressionPaths = [
   "/servicos",
   "/servicos/manutencao-tv",
   "/guias/como-escolher-tecnico-preco-prazo",
+  "/servicos/conserto-placa",
+  "/seguranca-dos-dados",
 ];
 for (const url of regressionPaths) {
   if (!paths.includes(url)) throw new Error(`Rota de regressão ausente do sitemap: ${url}`);

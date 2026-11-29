@@ -49,3 +49,26 @@ test("guia: preço aponta à página canônica publicada", () => {
   assert.doesNotMatch(guide, /to="\/precos"/);
   assert.ok(sitemapPaths("public/sitemap-main.xml").has("/precos-e-politicas"));
 });
+
+
+test("conserto de placa: três destinos de reparos publicados, sem links legados", () => {
+  const page = read("src/pages/servicos/ConsertoPlaca.tsx");
+  const hrefs = [...page.matchAll(/to: "([^"]+)"/g)].map((m) => m[1]);
+  const urls = sitemapPaths("public/sitemap-problemas.xml");
+  for (const path of [
+    "/problemas/reparo-placa-mae-notebook-curitiba",
+    "/problemas/reparo-placa-mae-celular-curitiba",
+    "/problemas/reparo-placa-principal-tv-curitiba"
+  ]) {
+    assert.equal(hrefs.filter((href) => href === path).length, 1, path);
+    assert.ok(urls.has(path), `destino fora do sitemap: ${path}`);
+    assert.ok(!hrefs.includes(path.replace("/problemas", "")), `link legado: ${path}`);
+  }
+});
+
+test("segurança dos dados: suporte empresarial aponta ao serviço canônico", () => {
+  const page = read("src/pages/SegurancaDados.tsx");
+  assert.ok(page.includes('to="/suporte-empresas"'), "link canônico ausente");
+  assert.ok(!page.includes('to="/servicos/suporte-tecnico-empresarial"'), "link legado presente");
+  assert.ok(sitemapPaths("public/sitemap-main.xml").has("/suporte-empresas"));
+});
