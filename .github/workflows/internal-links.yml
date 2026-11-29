@@ -35,6 +35,8 @@ jobs:
           done
           cat "$RUNNER_TEMP/nitro-preview.log"
           echo "preview Nitro não subiu"; exit 1
+      - name: Guard — links canônicos do rodapé
+        run: node --test scripts/check-footer-problemas.node-test.mjs
       - name: Check internal links + sitemap URLs
         run: node scripts/check-internal-links.mjs
         env:
