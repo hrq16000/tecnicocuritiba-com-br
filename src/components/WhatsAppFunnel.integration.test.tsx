@@ -26,7 +26,21 @@ const openSpy = vi.fn<(url?: string | URL, target?: string, features?: string) =
   () => null,
 );
 
+const originalScrollIntoView = Object.getOwnPropertyDescriptor(
+  HTMLElement.prototype, "scrollIntoView",
+);
+
 beforeEach(() => {
+  // Cada cenário representa um cliente novo, não a retomada do anterior.
+  localStorage.clear();
+  sessionStorage.clear();
+  window.history.replaceState({}, "", "/");
+  // jsdom não implementa a rolagem real; o foco visual é coberto no E2E.
+  if (typeof HTMLElement.prototype.scrollIntoView !== "function") {
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+      configurable: true, writable: true, value: vi.fn(),
+    });
+  }
   openSpy.mockClear();
   vi.stubGlobal("open", openSpy);
   (window as unknown as { gtag: (...a: unknown[]) => void }).gtag = vi.fn();
@@ -35,7 +49,14 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  if (originalScrollIntoView) {
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", originalScrollIntoView);
+  } else {
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  }
+  localStorage.clear();
   sessionStorage.clear();
+  window.history.replaceState({}, "", "/");
 });
 
 function renderFunnel() {
@@ -256,6 +277,24 @@ describe("WhatsAppFunnel — guard de submit", () => {
     renderFunnel();
     await openFunnel();
     // Sem nenhum clique nas etapas: nada de wa.me
+    expect(getLastWaUrl()).toBeNull();
+  });
+});
+
+describe("WhatsAppFunnel — retomada de rascunho", () => {
+  it("restaura o equipamento e a etapa após remontagem sem abrir WhatsApp", async () => {
+    const first = renderFunnel();
+    await openFunnel();
+    await clickButton("PC / Notebook");
+    expect(screen.getByRole("button", { name: "Dell" })).toBeInTheDocument();
+    expect(getLastWaUrl()).toBeNull();
+
+    first.unmount();
+    renderFunnel();
+    await openFunnel();
+
+    expect(screen.getByRole("button", { name: "Dell" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "PC / Notebook" })).not.toBeInTheDocument();
     expect(getLastWaUrl()).toBeNull();
   });
 });
