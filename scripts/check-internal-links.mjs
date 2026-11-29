@@ -81,8 +81,20 @@ if (bad.length) {
   for (const b of bad) console.error(`  ${b.status}\t${b.url}`);
 }
 
-// Amostra 30 URLs para link-check interno (parsing HTML é caro).
-const sample = paths.sort(() => 0.5 - Math.random()).slice(0, 30);
+// Amostra 30 URLs, incluindo regressões conhecidas em toda execução.
+const regressionPaths = [
+  "/servicos",
+  "/servicos/manutencao-tv",
+  "/guias/como-escolher-tecnico-preco-prazo",
+];
+for (const url of regressionPaths) {
+  if (!paths.includes(url)) throw new Error(`Rota de regressão ausente do sitemap: ${url}`);
+}
+const sample = [
+  ...regressionPaths,
+  ...paths.filter((url) => !regressionPaths.includes(url))
+    .sort(() => 0.5 - Math.random()).slice(0, 30 - regressionPaths.length),
+];
 const validPathSet = new Set(paths.map((p) => (p.replace(/\/$/, "") || "/")));
 const brokenLinks = [];
 await runPool(sample, async (url) => {
