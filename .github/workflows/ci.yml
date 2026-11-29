@@ -98,8 +98,34 @@ jobs:
             git --no-pager diff -- public/sitemap-images.xml | head -40
             exit 1
           }
+      # The build produces a Nitro Cloudflare Worker, not dist/server/server.js.
+      # Use the same pinned local Worker preview as the passing Internal links gate.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Chromium for JSON-LD validation
+        run: npx playwright install --with-deps chromium
       - name: JSON-LD validation
-        run: npm run validate:jsonld
+        run: |
+          test -s .output/server/wrangler.json
+          test -s .output/server/index.mjs
+          npx --yes wrangler@4.169.0 dev --config .output/server/wrangler.json --local --ip 127.0.0.1 --port 4173 > "$RUNNER_TEMP/jsonld-nitro-preview.log" 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for i in {1..120}; do
+            if curl -sf http://127.0.0.1:4173/ >/dev/null; then
+              ready=1
+              break
+            fi
+            if ! kill -0 "$preview_pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if [ "$ready" != 1 ]; then
+            cat "$RUNNER_TEMP/jsonld-nitro-preview.log"
+            echo "::error::preview Nitro não subiu"; exit 1
+          fi
+          BASE_URL=http://127.0.0.1:4173 npm run validate:jsonld
 
   e2e:
     runs-on: ubuntu-latest
