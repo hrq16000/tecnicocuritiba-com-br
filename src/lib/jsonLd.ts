@@ -16,7 +16,7 @@ export const localBusinessSchema = {
   "@context": "https://schema.org",
   "@type": ["LocalBusiness", "ProfessionalService", "ComputerRepairService"],
   "@id": `${SITE}/#organization`,
-  name: "Técnico em Curitiba - Suporte em Informática",
+  name: "Técnico em Curitiba",
   alternateName: ["Técnico de Informática em Curitiba", "Assistência Técnica Curitiba"],
   description:
     "Técnico de informática em Curitiba: conserto de PC e notebook, formatação, remoção de vírus e upgrade de SSD. Atendimento via WhatsApp, a partir de R$ 99,99.",

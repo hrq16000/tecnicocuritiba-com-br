@@ -1,71 +1,56 @@
 #!/usr/bin/env node
 /**
- * Falha o CI se og:site_name, Organization.name ou LocalBusiness.name divergirem
- * do nome oficial "Técnico em Curitiba" nos HTMLs pré-renderizados em dist/.
+ * Valida a consistência da marca nas fontes reais do shell SSR e dos schemas.
+ * TanStack Start não gera necessariamente dist/index.html: o head é definido
+ * em src/routes/__root.tsx e os grafos globais em src/lib/jsonLd.ts.
  *
  * Uso: node scripts/check-brand-consistency.mjs
  *   BRAND override via env BRAND
  */
 import fs from "node:fs";
-import path from "node:path";
 
 const BRAND = process.env.BRAND || "Técnico em Curitiba";
-const DIST = path.resolve("dist");
-
-function walk(dir, out = []) {
-  if (!fs.existsSync(dir)) return out;
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, entry.name);
-    if (entry.isDirectory()) walk(p, out);
-    else if (entry.isFile() && entry.name === "index.html") out.push(p);
-  }
-  return out;
-}
-
+const rootPath = "src/routes/__root.tsx";
+const schemaPath = "src/lib/jsonLd.ts";
+const b2bPath = "src/pages/SuporteEmpresas.tsx";
 const errors = [];
-const files = walk(DIST);
-if (!files.length) {
-  console.error(`[brand-check] dist/ vazio ou sem index.html. Rode o build antes.`);
-  process.exit(2);
+
+function readSource(file) {
+  if (!fs.existsSync(file)) {
+    errors.push(`Fonte obrigatória ausente: ${file}`);
+    return "";
+  }
+  return fs.readFileSync(file, "utf8");
 }
 
-for (const file of files) {
-  const rel = path.relative(DIST, file);
-  const html = fs.readFileSync(file, "utf8");
+const root = readSource(rootPath);
+const schemas = readSource(schemaPath);
+const b2b = readSource(b2bPath);
 
-  // og:site_name
-  const og = html.match(/<meta[^>]+property=["']og:site_name["'][^>]+content=["']([^"']+)["']/i);
-  if (og && og[1].trim() !== BRAND) {
-    errors.push(`${rel}: og:site_name = "${og[1]}" (esperado "${BRAND}")`);
-  }
+const og = root.match(/property:\s*"og:site_name"\s*,\s*content:\s*"([^"]+)"/);
+if (!og) errors.push(`${rootPath}: og:site_name não encontrado no head SSR`);
+else if (og[1].trim() !== BRAND) errors.push(`${rootPath}: og:site_name = "${og[1]}" (esperado "${BRAND}")`);
 
-  // JSON-LD blocks
-  const jsonLdBlocks = [...html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
-  for (const m of jsonLdBlocks) {
-    let data;
-    try { data = JSON.parse(m[1]); } catch { continue; }
-    const nodes = Array.isArray(data) ? data : [data];
-    for (const node of nodes) checkNode(node, rel);
-  }
+const localBusiness = schemas.match(/export const localBusinessSchema\s*=\s*\{[\s\S]*?\bname:\s*"([^"]+)"/);
+const organization = schemas.match(/export const organizationSchema\s*=\s*\{[\s\S]*?\bname:\s*"([^"]+)"/);
+const b2bProvider = b2b.match(/const baseProvider\s*=\s*\{[\s\S]*?\bname:\s*"([^"]+)"/);
+
+for (const [label, match, file] of [
+  ["LocalBusiness.name", localBusiness, schemaPath],
+  ["Organization.name", organization, schemaPath],
+  ["SuporteEmpresas.baseProvider.name", b2bProvider, b2bPath],
+]) {
+  if (!match) errors.push(`${file}: ${label} não encontrado`);
+  else if (match[1].trim() !== BRAND) errors.push(`${file}: ${label} = "${match[1]}" (esperado "${BRAND}")`);
 }
 
-function checkNode(node, rel) {
-  if (!node || typeof node !== "object") return;
-  const type = node["@type"];
-  const types = Array.isArray(type) ? type : [type];
-  const isBrandType = types.some((t) => t === "Organization" || t === "LocalBusiness" || (typeof t === "string" && t.endsWith("Business")));
-  if (isBrandType && typeof node.name === "string" && node.name.trim() !== BRAND) {
-    errors.push(`${rel}: ${types.join("/")}.name = "${node.name}" (esperado "${BRAND}")`);
-  }
-  // provider aninhado
-  if (node.provider) checkNode(node.provider, rel);
-  if (Array.isArray(node["@graph"])) node["@graph"].forEach((n) => checkNode(n, rel));
+if (!root.includes("localBusinessSchema") || !root.includes("organizationSchema")) {
+  errors.push(`${rootPath}: schemas globais não estão conectados ao head SSR`);
 }
 
 if (errors.length) {
   console.error(`\n✗ Brand consistency FAILED (${errors.length} divergências):`);
-  for (const e of errors.slice(0, 50)) console.error(`  - ${e}`);
-  if (errors.length > 50) console.error(`  … +${errors.length - 50} outras`);
+  for (const error of errors) console.error(`  - ${error}`);
   process.exit(1);
 }
-console.log(`✓ Brand consistency OK: ${files.length} arquivos, marca "${BRAND}" consistente.`);
+console.log(`✓ Brand consistency OK: og:site_name, Organization, LocalBusiness e provider consistentes com "${BRAND}".`);

@@ -56,7 +56,7 @@ export const Route = createRootRoute({
       { name: "google-adsense-account", content: "ca-pub-3762170279587706" },
       { property: "og:locale", content: "pt_BR" },
       { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "Técnico Curitiba" },
+      { property: "og:site_name", content: "Técnico em Curitiba" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
