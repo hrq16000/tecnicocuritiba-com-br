@@ -35,8 +35,11 @@ if (!existsSync(rootRoutePath)) {
 } else {
   const rootRoute = readFileSync(rootRoutePath, "utf8");
   const expectedMeta = '{ name: "google-adsense-account", content: "ca-' + PUB + '" }';
-  if (!rootRoute.includes(expectedMeta))
-    errors.push(rootRoutePath + " sem a meta google-adsense-account SSR para " + PUB);
+  if (!rootRoute.includes(expectedMeta)) {
+    errors.push(
+      rootRoutePath + " sem a meta google-adsense-account SSR para " + PUB,
+    );
+  }
   else ok.push("meta google-adsense-account presente no head SSR");
 
   if (/adsbygoogle\.js/.test(rootRoute))
