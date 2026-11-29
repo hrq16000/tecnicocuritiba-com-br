@@ -3,8 +3,8 @@
  * Gate de CI: valida a configuração do AdSense.
  *
  * 1. public/ads.txt existe e contém a linha DIRECT do publisher correto.
- * 2. index.html contém a meta `google-adsense-account` com o mesmo publisher.
- * 3. O script adsbygoogle NÃO é carregado estaticamente (deve depender do consentimento).
+ * 2. src/routes/__root.tsx publica a meta `google-adsense-account` no head SSR.
+ * 3. adsbygoogle.js não é carregado no shell SSR antes do consentimento.
  *
  * Com --remote <origem>, também verifica se o ads.txt publicado responde 200
  * e contém o publisher ID (relatório de status pós-deploy).
@@ -29,14 +29,20 @@ if (!existsSync("public/ads.txt")) {
   else ok.push(`ads.txt: ${line}`);
 }
 
-const html = readFileSync("index.html", "utf8");
-if (!html.includes(`content="ca-${PUB}"`))
-  errors.push(`index.html sem <meta name="google-adsense-account" content="ca-${PUB}">`);
-else ok.push("meta google-adsense-account presente");
+const rootRoutePath = "src/routes/__root.tsx";
+if (!existsSync(rootRoutePath)) {
+  errors.push(rootRoutePath + " não encontrado");
+} else {
+  const rootRoute = readFileSync(rootRoutePath, "utf8");
+  const expectedMeta = '{ name: "google-adsense-account", content: "ca-' + PUB + '" }';
+  if (!rootRoute.includes(expectedMeta))
+    errors.push(rootRoutePath + " sem a meta google-adsense-account SSR para " + PUB);
+  else ok.push("meta google-adsense-account presente no head SSR");
 
-if (/<script[^>]+adsbygoogle\.js/.test(html))
-  errors.push("adsbygoogle.js carregado estaticamente no index.html — deve ser injetado só após consentimento");
-else ok.push("adsbygoogle não carrega antes do consentimento");
+  if (/adsbygoogle\.js/.test(rootRoute))
+    errors.push("adsbygoogle.js carregado no shell SSR antes do consentimento");
+  else ok.push("adsbygoogle não carrega no shell SSR antes do consentimento");
+}
 
 const remoteIndex = process.argv.indexOf("--remote");
 if (remoteIndex !== -1) {
