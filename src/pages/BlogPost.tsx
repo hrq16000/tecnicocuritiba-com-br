@@ -13,6 +13,7 @@ import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { getUniqueImage } from "@/lib/blogImages";
 import { BlogCoverImage, OPTIMIZED_BLOG_COVER_SLUGS, getBlogCoverAbsoluteUrl } from "@/components/BlogCoverImage";
 import { getCategoryCover } from "@/lib/categoryCovers";
+import { getBlogSeoOverride } from "@/lib/blogSeoOverrides";
 import { withOgVersion } from "@/lib/ogCacheBust";
 import { programmaticPosts } from "@/data/blogProgrammaticPosts";
 import type { BlogPostContent } from "@/data/blogPostsContent";
@@ -59,10 +60,11 @@ const BlogPost = () => {
 
   useEffect(() => {
     if (post) {
-      document.title = `${post.title} | Blog | Técnico em Curitiba`;
+      const seo = getBlogSeoOverride(slug);
+      document.title = seo?.title ?? `${post.title} | Blog | Técnico em Curitiba`;
       const metaDescription = document.querySelector('meta[name="description"]');
       if (metaDescription) {
-        metaDescription.setAttribute("content", post.excerpt);
+        metaDescription.setAttribute("content", seo?.description ?? post.excerpt);
       }
       trackPageView(`/blog/${slug}`, `Blog - ${post.title}`);
     }
@@ -199,17 +201,21 @@ const BlogPost = () => {
   }
 
 
+  const seo = getBlogSeoOverride(slug);
+  const seoTitle = seo?.title ?? `${post.title} | Blog | Técnico em Curitiba`;
+  const seoDescription = seo?.description ?? post.excerpt;
+
   return (
     <div className="min-h-screen bg-background">
       <Helmet>
-        <title>{post.title} | Blog | Técnico em Curitiba</title>
-        <meta name="description" content={post.excerpt} />
+        <title>{seoTitle}</title>
+        <meta name="description" content={seoDescription} />
         <link rel="canonical" href={`https://tecnicocuritiba.com.br/blog/${slug}`} />
         <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
         <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1" />
         <meta property="og:type" content="article" />
-        <meta property="og:title" content={post.title} />
-        <meta property="og:description" content={post.excerpt} />
+        <meta property="og:title" content={seo?.title ?? post.title} />
+        <meta property="og:description" content={seoDescription} />
         <meta property="og:url" content={`https://tecnicocuritiba.com.br/blog/${slug}`} />
         <meta property="og:site_name" content="Técnico em Curitiba" />
         <meta property="og:locale" content="pt_BR" />
@@ -225,8 +231,8 @@ const BlogPost = () => {
         <meta property="article:author" content="Técnico em Curitiba" />
         <meta property="article:publisher" content="https://tecnicocuritiba.com.br" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={post.title} />
-        <meta name="twitter:description" content={post.excerpt} />
+        <meta name="twitter:title" content={seo?.title ?? post.title} />
+        <meta name="twitter:description" content={seoDescription} />
         <meta name="twitter:image" content={heroImageOg} />
         <meta name="twitter:image:alt" content={post.title} />
         <meta name="author" content="Técnico em Curitiba" />
