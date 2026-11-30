@@ -127,3 +127,25 @@ test("suporte empresarial: link de manutenção de computadores tem destino can�
   assert.doesNotMatch(page, /to: "\/servicos\/manutencao-de-computador"/);
   assert.ok(sitemapPaths("public/sitemap-servicos.xml").has("/servicos/conserto-pc-notebook"));
 });
+
+test("manutenção de notebook: serviços e bairros usam destinos publicados e Ecoville permanece texto", () => {
+  const page = read("src/pages/ManutencaoNotebookPCCuritiba.tsx");
+  const services = sitemapPaths("public/sitemap-servicos.xml");
+  for (const path of [
+    "/servicos/conserto-pc-notebook/batel",
+    "/servicos/conserto-pc-notebook/cic",
+    "/servicos/conserto-pc-notebook/portao",
+    "/servicos/formatacao-computador/centro",
+    "/servicos/formatacao-computador/portao",
+    "/servicos/remocao-virus/batel"
+  ]) {
+    assert.ok(page.includes(`to: "${path}"`), path);
+    assert.ok(services.has(path), `destino fora do sitemap: ${path}`);
+  }
+  assert.doesNotMatch(page, /to: "\/servico-bairro\//);
+  assert.match(page, /\{ nome: "Ecoville", slug: null \}/);
+  assert.match(page, /BAIRROS_FOCO\.map\(\(b\) => b\.slug \?/);
+  assert.match(page, /to="\/coleta-e-entrega"/);
+  assert.doesNotMatch(page, /to="\/coleta-entrega"/);
+  assert.ok(sitemapPaths("public/sitemap-main.xml").has("/coleta-e-entrega"));
+});
