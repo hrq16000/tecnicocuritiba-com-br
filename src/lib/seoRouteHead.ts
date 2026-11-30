@@ -343,7 +343,13 @@ export function seoForPath(pathname: string): RouteHeadMeta | null {
   // prerender-pilot.mjs — explicit ~19-route table.
   const pilot = PILOT_ROUTES_BY_PATH.get(path);
   if (pilot) {
-    return { title: pilot.title, description: pilot.description, canonical: canonicalFor(path) };
+    return {
+      title: pilot.title,
+      description: pilot.description,
+      canonical: canonicalFor(path),
+      // Keep the existing, versioned first-party social image used by the Home.
+      ogImage: `${SITE}/og-image.jpg?v=20260711-1`,
+    };
   }
 
   const segs = path.split("/").filter(Boolean);
