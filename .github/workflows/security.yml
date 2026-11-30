@@ -79,11 +79,35 @@ jobs:
           set -euo pipefail
           python -m pip install 'semgrep==1.187.0'
           semgrep --version
+          report="$(mktemp "$RUNNER_TEMP/semgrep-result.XXXXXX")"
+          trap 'rm -f "$report"' EXIT
+          scan_status=0
           semgrep scan --error --strict --metrics=off \
             --config p/owasp-top-ten \
             --config p/javascript \
             --config p/typescript \
-            --config p/react .
+            --config p/react --json-output="$report" . || scan_status=$?
+          if [ "$scan_status" -ne 0 ]; then
+            # Preserve the scanner's exit code and report only diagnostic metadata.
+            python - "$report" <<'PY'
+          import json
+          import sys
+
+          try:
+              with open(sys.argv[1], encoding="utf-8") as source:
+                  result = json.load(source)
+              errors = result.get("errors", [])
+              print(f"Semgrep diagnostic errors: {len(errors)}")
+              for error in errors:
+                  print("Semgrep diagnostic: " + json.dumps({
+                      key: error.get(key) for key in ("code", "level", "type", "path", "start", "end")
+                      if key in error
+                  }, ensure_ascii=True))
+          except (OSError, ValueError, TypeError, AttributeError) as exc:
+              print(f"Semgrep diagnostic report unavailable ({type(exc).__name__})")
+          PY
+          fi
+          exit "$scan_status"
 
       # 4) Guard against regressions in security HTTP headers.
       - name: Verify security headers in public/_headers
