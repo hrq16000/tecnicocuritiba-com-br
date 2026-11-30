@@ -177,7 +177,7 @@ const SuporteEmpresas = () => {
               icon: Users,
               title: "Computadores e usuários",
               description: "Lentidão, falhas, configurações, estações de trabalho e suporte ao usuário que depende do equipamento para produzir.",
-              to: "/servicos/manutencao-de-computador",
+              to: "/servicos/conserto-pc-notebook",
               linkLabel: "Manutenção de computador",
             },
             {

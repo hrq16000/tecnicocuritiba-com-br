@@ -119,3 +119,11 @@ test("polos empresariais: apenas páginas de bairro publicadas recebem link", ()
   assert.match(page, /to=\{b\.path\}/);
   assert.doesNotMatch(page, /to=\{\s*`\/bairros\/\$\{b\.slug\}/);
 });
+
+
+test("suporte empresarial: link de manutenção de computadores tem destino canônico", () => {
+  const page = read("src/pages/SuporteEmpresas.tsx");
+  assert.match(page, /to: "\/servicos\/conserto-pc-notebook"/);
+  assert.doesNotMatch(page, /to: "\/servicos\/manutencao-de-computador"/);
+  assert.ok(sitemapPaths("public/sitemap-servicos.xml").has("/servicos/conserto-pc-notebook"));
+});
