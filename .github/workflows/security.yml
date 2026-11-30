@@ -69,14 +69,21 @@ jobs:
           "$tool_dir/gitleaks" git --redact=100 --exit-code=1 --log-opts="$log_opts" .
 
       # 3) Static analysis on JS/TS.
-      - name: Semgrep (OWASP/React rulesets)
-        uses: returntocorp/semgrep-action@v1
+      - uses: actions/setup-python@v5
         with:
-          config: >-
-            p/owasp-top-ten
-            p/javascript
-            p/typescript
-            p/react
+          python-version: "3.12"
+      - name: Semgrep (OWASP/React rulesets)
+        env:
+          SEMGREP_SEND_METRICS: "off"
+        run: |
+          set -euo pipefail
+          python -m pip install 'semgrep==1.187.0'
+          semgrep --version
+          semgrep scan --error --strict --metrics=off \
+            --config p/owasp-top-ten \
+            --config p/javascript \
+            --config p/typescript \
+            --config p/react .
 
       # 4) Guard against regressions in security HTTP headers.
       - name: Verify security headers in public/_headers
@@ -87,8 +94,36 @@ jobs:
         run: bun scripts/check-rls-migrations.ts
 
       # 6) Guard against SEO regressions on the landing shell (title / desc / unique H1).
-      - name: Verify SEO basics on index.html
-        run: bun scripts/check-seo-basics.ts index.html
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build SSR for SEO basics
+        run: bun run build
+      - name: Verify SEO basics on the rendered SSR homepage
+        run: |
+          set -euo pipefail
+          test -s .output/server/wrangler.json
+          test -s .output/server/index.mjs
+          html="$(mktemp "$RUNNER_TEMP/seo-home.XXXXXX")"
+          log="$RUNNER_TEMP/security-nitro-preview.log"
+          npx --yes wrangler@4.169.0 dev --config .output/server/wrangler.json --local --ip 127.0.0.1 --port 4173 > "$log" 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true; rm -f "$html"' EXIT
+          ready=0
+          for i in {1..120}; do
+            if code="$(curl --fail --silent --show-error --max-time 5 --output "$html" --write-out '%{http_code}' http://127.0.0.1:4173/)" && [ "$code" = 200 ]; then
+              ready=1
+              break
+            fi
+            if ! kill -0 "$preview_pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if [ "$ready" != 1 ]; then
+            cat "$log"
+            echo "::error::preview Nitro não respondeu HTTP 200"; exit 1
+          fi
+          test -s "$html"
+          bun scripts/check-seo-basics.ts "$html"
 
       # 7) Block CNPJ / número de WhatsApp visível em superfícies publicadas.
       - name: Brand privacy gate (sem CNPJ, sem WhatsApp visível)
