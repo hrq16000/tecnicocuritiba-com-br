@@ -14,6 +14,9 @@
 import { cities as ARRUMAR_PC_CITIES } from "../pages/arrumar-pc/cities";
 import { CATEGORY_LIST } from "../pages/hubs/categories";
 import { LOCAIS } from "../pages/hubs/locais";
+import { CIDADES } from "./servicoCidadeData";
+import { getBairro } from "./atendimentoBairrosData";
+import { withOgVersion } from "./ogCacheBust";
 
 export interface RouteHeadMeta {
   title: string;
@@ -324,6 +327,28 @@ function bairroHead(slug: string): RouteHeadMeta {
 }
 
 // ---------------------------------------------------------------------------
+// /atendimento/<cidade> and /atendimento/<cidade>/<bairro> — shared by SSR
+// and the existing PageSEO client effect. Use the same curated labels as the pages.
+// ---------------------------------------------------------------------------
+
+export function atendimentoHead(citySlug: string, bairroSlug?: string): RouteHeadMeta | null {
+  const city = CIDADES.find((c) => c.slug === citySlug);
+  if (!city) return null;
+  const bairro = bairroSlug ? getBairro(city.slug, bairroSlug) : undefined;
+  if (bairroSlug && !bairro) return null;
+
+  const local = bairro ? `${bairro.nome}, ${city.nome}` : city.nome;
+  const path = `/atendimento/${city.slug}${bairro ? `/${bairro.slug}` : ""}`;
+  return {
+    title: clampTitle(`Atendimento Técnico em ${local}`, "Técnico em Curitiba"),
+    description: `Informática em ${local}: domicílio, coleta ou remoto. Orçamento pelo WhatsApp a partir de R$ 99,99. Garantia de 90 dias.`,
+    canonical: canonicalFor(path),
+    // Same licensed gallery photo and version as the existing PageSEO effect.
+    ogImage: withOgVersion(LOCAL_PHOTO_OG),
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
 
@@ -353,6 +378,11 @@ export function seoForPath(pathname: string): RouteHeadMeta | null {
   }
 
   const segs = path.split("/").filter(Boolean);
+
+  // /atendimento/<cidade> and /atendimento/<cidade>/<bairro>
+  if (segs[0] === "atendimento" && (segs.length === 2 || segs.length === 3) && segs[1]) {
+    return atendimentoHead(segs[1], segs[2]);
+  }
 
   // /bairros/<slug>
   if (segs[0] === "bairros" && segs.length === 2 && segs[1]) {

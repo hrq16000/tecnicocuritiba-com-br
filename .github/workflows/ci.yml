@@ -383,10 +383,15 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: lighthouse-reports
+          # LHCI writes into dot-directories; upload-artifact v4 excludes them
+          # by default. Limit the exception to generated JSON/HTML reports.
           path: |
-            .lighthouseci
-            .lighthouseci-mobile
-          if-no-files-found: ignore
+            .lighthouseci/*.json
+            .lighthouseci/*.html
+            .lighthouseci-mobile/*.json
+            .lighthouseci-mobile/*.html
+          include-hidden-files: true
+          if-no-files-found: warn
 
 
 
