@@ -344,11 +344,13 @@ jobs:
             echo "::warning::SUPABASE_URL/ANON_KEY ausentes — pós-deploy de SEO pulado."
             exit 0
           fi
+          # Write the response directly; preserve the curl exit status.
           curl -sS --fail-with-body -X POST \
             "$SUPABASE_URL/functions/v1/seo-deploy-hook" \
             -H "Content-Type: application/json" \
             -H "apikey: $SUPABASE_ANON_KEY" \
-            -d '{"origem":"deploy"}' | tee seo-deploy-hook.json
+            -d '{"origem":"deploy"}' \
+            --output seo-deploy-hook.json && cat seo-deploy-hook.json
 
 
   lighthouse:
