@@ -91,7 +91,19 @@ jobs:
             # Preserve the scanner's exit code and report only diagnostic metadata.
             python - "$report" <<'PY'
           import json
+          import re
           import sys
+
+          # Only fixed engine categories and syntactically valid rule IDs are
+          # logged. Never print raw error messages, snippets or rule captures.
+          rule_id_pattern = re.compile(r"[A-Za-z0-9_.-]{1,256}")
+          categories = {
+              "no-token-location": r"no.?token.?location|no token location",
+              "metavariable-pattern": r"metavariable-pattern failed|does not bind to a sub-program",
+              "regex-engine": r"pcre|regex(?:p)?(?: engine| error| backtrack)",
+              "resource-limit": r"out of memory|stack overflow|timed? out|timeout",
+              "too-many-matches": r"too many matches",
+          }
 
           try:
               with open(sys.argv[1], encoding="utf-8") as source:
@@ -99,10 +111,22 @@ jobs:
               errors = result.get("errors", [])
               print(f"Semgrep diagnostic errors: {len(errors)}")
               for error in errors:
-                  print("Semgrep diagnostic: " + json.dumps({
+                  diagnostic = {
                       key: error.get(key) for key in ("code", "level", "type", "path", "start", "end")
                       if key in error
-                  }, ensure_ascii=True))
+                  }
+                  message = " ".join(str(error.get(key, "")) for key in ("message", "short_msg", "long_msg"))
+                  rule_id = error.get("rule_id")
+                  if not rule_id:
+                      match = re.search(r"Internal matching error when running ([A-Za-z0-9_.-]{1,256}) on ", message)
+                      rule_id = match.group(1) if match else None
+                  if isinstance(rule_id, str) and rule_id_pattern.fullmatch(rule_id):
+                      diagnostic["rule_id"] = rule_id
+                  diagnostic["engine_categories"] = [
+                      category for category, pattern in categories.items()
+                      if re.search(pattern, message, re.IGNORECASE)
+                  ]
+                  print("Semgrep diagnostic: " + json.dumps(diagnostic, ensure_ascii=True))
           except (OSError, ValueError, TypeError, AttributeError) as exc:
               print(f"Semgrep diagnostic report unavailable ({type(exc).__name__})")
           PY
