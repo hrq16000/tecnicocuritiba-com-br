@@ -13,6 +13,7 @@ import { trackCTAClick } from "@/lib/analytics";
 import { buildWhatsAppUrl } from "@/lib/whatsappMessage";
 import { CIDADES, SERVICOS } from "@/lib/servicoCidadeData";
 import { getBairro } from "@/lib/atendimentoBairrosData";
+import { atendimentoHead } from "@/lib/seoRouteHead";
 import { MessageCircle, MapPin, Clock, Shield, CheckCircle, Wrench } from "lucide-react";
 
 const WHATSAPP_NUMBER = "5541997452053";
@@ -45,8 +46,7 @@ export default function AtendimentoCidadeBairro() {
   }
 
   const localLabel = `${bairro.nome}, ${cidade.nome}`;
-  const title = `Atendimento Técnico em ${bairro.nome}, ${cidade.nome} | WhatsApp | Técnico em Curitiba`;
-  const description = `Suporte de informática no bairro ${bairro.nome} (${cidade.nome}). Domicílio, coleta ou remoto, orçamento no WhatsApp a partir de R$ 99,99 com garantia de 90 dias.`;
+  const { title, description } = atendimentoHead(cidade.slug, bairro.slug)!;
   const path = `/atendimento/${cidade.slug}/${bairro.slug}`;
   const url = `https://tecnicocuritiba.com.br${path}`;
 

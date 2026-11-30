@@ -11,24 +11,33 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: latest
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
       - name: Install deps
         run: bun install --frozen-lockfile
       - name: Build
         run: bun run build
       - name: Start preview
-        run: bun run preview --port 4173 &
+        run: |
+          test -s .output/server/wrangler.json
+          test -s .output/server/index.mjs
+          npx --yes wrangler@4.169.0 dev --config .output/server/wrangler.json --local --ip 127.0.0.1 --port 4173 > "$RUNNER_TEMP/nitro-preview.log" 2>&1 &
       - name: Wait for preview
         run: |
-          for i in {1..30}; do
-            curl -sf http://localhost:4173 >/dev/null && exit 0
+          for i in {1..120}; do
+            curl -sf http://127.0.0.1:4173 >/dev/null && exit 0
             sleep 1
           done
-          echo "preview não subiu"; exit 1
+          cat "$RUNNER_TEMP/nitro-preview.log"
+          echo "preview Nitro não subiu"; exit 1
+      - name: Guard — links canônicos do rodapé e dos serviços/guias
+        run: node --test scripts/check-footer-problemas.node-test.mjs scripts/check-interlinking.node-test.mjs
       - name: Check internal links + sitemap URLs
         run: node scripts/check-internal-links.mjs
         env:
-          PREVIEW_URL: http://localhost:4173
+          PREVIEW_URL: http://127.0.0.1:4173

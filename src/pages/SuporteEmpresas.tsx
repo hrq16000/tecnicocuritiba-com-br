@@ -117,12 +117,7 @@ const SuporteEmpresas = () => {
           areaServed: { "@type": "City", name: "Curitiba" },
           provider: baseProvider,
           url: "https://tecnicocuritiba.com.br/suporte-empresas",
-          offers: {
-            "@type": "Offer",
-            priceCurrency: "BRL",
-            price: "99.99",
-            priceSpecification: { "@type": "PriceSpecification", priceCurrency: "BRL", minPrice: "99.99", description: "Visita técnica corporativa (até 30 min). Contratos recorrentes sob levantamento." },
-          },
+
         });
       });
     });
@@ -182,7 +177,7 @@ const SuporteEmpresas = () => {
               icon: Users,
               title: "Computadores e usuários",
               description: "Lentidão, falhas, configurações, estações de trabalho e suporte ao usuário que depende do equipamento para produzir.",
-              to: "/servicos/manutencao-de-computador",
+              to: "/servicos/conserto-pc-notebook",
               linkLabel: "Manutenção de computador",
             },
             {

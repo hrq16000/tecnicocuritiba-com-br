@@ -50,12 +50,12 @@ const procedimentosTvLinks = [
   { label: "Troca de Chip BGA", to: "/procedimentos/troca-chip-bga-curitiba" },
   { label: "Microsoldagem Celular", to: "/procedimentos/microsoldagem-celular-curitiba" },
   { label: "Recapacitação", to: "/procedimentos/recapacitacao-placa-eletronica-curitiba" },
-  { label: "Reparo Placa TV", to: "/reparo-placa-principal-tv-curitiba" },
-  { label: "Reparo Placa Notebook", to: "/reparo-placa-mae-notebook-curitiba" },
-  { label: "Reparo Placa Celular", to: "/reparo-placa-mae-celular-curitiba" },
-  { label: "TV Listras na Tela", to: "/tv-listras-na-tela-curitiba" },
-  { label: "TV Listras H/V", to: "/tv-listras-horizontais-verticais-conserto-curitiba" },
-  { label: "Por Que Custa Caro", to: "/por-que-conserto-placa-mae-custa-caro-curitiba" },
+  { label: "Reparo Placa TV", to: "/problemas/reparo-placa-principal-tv-curitiba" },
+  { label: "Reparo Placa Notebook", to: "/problemas/reparo-placa-mae-notebook-curitiba" },
+  { label: "Reparo Placa Celular", to: "/problemas/reparo-placa-mae-celular-curitiba" },
+  { label: "TV Listras na Tela", to: "/problemas/tv-listras-na-tela-curitiba" },
+  { label: "TV Listras H/V", to: "/problemas/tv-listras-horizontais-verticais-conserto-curitiba" },
+  { label: "Por Que Custa Caro", to: "/problemas/por-que-conserto-placa-mae-custa-caro-curitiba" },
 ];
 
 

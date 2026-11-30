@@ -7,18 +7,19 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Playwright 1.57 supports Ubuntu 24.04; ubuntu-latest currently resolves to 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: latest
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
-      - name: Install deps
-        run: npm ci --no-audit --no-fund
+      - name: Install deps (canonical bun.lock)
+        run: bun install --frozen-lockfile
       - name: Lint (non-blocking warnings)
         run: npm run lint --silent || echo "::warning::lint reported issues"
       - name: Typecheck (tsc — falha inclusive em @ts-expect-error não utilizado / TS2578)
@@ -98,66 +99,107 @@ jobs:
             git --no-pager diff -- public/sitemap-images.xml | head -40
             exit 1
           }
+      # The build produces a Nitro Cloudflare Worker, not dist/server/server.js.
+      # Use the same pinned local Worker preview as the passing Internal links gate.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: Install Chromium for JSON-LD validation
+        run: npx playwright install --with-deps chromium
       - name: JSON-LD validation
-        run: npm run validate:jsonld
+        run: |
+          test -s .output/server/wrangler.json
+          test -s .output/server/index.mjs
+          npx --yes wrangler@4.169.0 dev --config .output/server/wrangler.json --local --ip 127.0.0.1 --port 4173 > "$RUNNER_TEMP/jsonld-nitro-preview.log" 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for i in {1..120}; do
+            if curl -sf http://127.0.0.1:4173/ >/dev/null; then
+              ready=1
+              break
+            fi
+            if ! kill -0 "$preview_pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if [ "$ready" != 1 ]; then
+            cat "$RUNNER_TEMP/jsonld-nitro-preview.log"
+            echo "::error::preview Nitro não subiu"; exit 1
+          fi
+          BASE_URL=http://127.0.0.1:4173 npm run validate:jsonld
 
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     needs: build
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
-      - name: Install deps
-        run: npm ci --no-audit --no-fund
+      - name: Install deps (canonical bun.lock)
+        run: bun install --frozen-lockfile
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
       - name: Build
         run: npm run build
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
       - name: Start preview
-        run: npx vite preview --port 8080 &
+        run: |
+          test -s .output/server/wrangler.json
+          test -s .output/server/index.mjs
+          npx --yes wrangler@4.169.0 dev --config .output/server/wrangler.json --local --ip 127.0.0.1 --port 8080 > "$RUNNER_TEMP/nitro-preview.log" 2>&1 &
         env:
           CI: "true"
       - name: Wait for server
-        run: npx wait-on http://localhost:8080 --timeout 60000
+        run: |
+          for i in {1..120}; do
+            curl -sf http://127.0.0.1:8080/ >/dev/null && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/nitro-preview.log"
+          echo "::error::preview Nitro não subiu"; exit 1
       - name: Monitor SEO (404, redirects, canônico, noindex, duplicatas, diff de sitemap)
         env:
-          BASE_URL: http://localhost:8080
+          BASE_URL: http://127.0.0.1:8080
         run: node scripts/check-seo-monitor.mjs
       - name: Sitemap URLs válidas (200 + canônico bate)
         env:
-          BASE_URL: http://localhost:8080
+          BASE_URL: http://127.0.0.1:8080
           MAX_URLS: "80"
         run: node scripts/check-sitemap-urls.mjs
 
       - name: Piloto prerender (HTTP 200, redirects, canônico, meta social, JSON-LD)
         env:
-          BASE_URL: http://localhost:8080
+          BASE_URL: http://127.0.0.1:8080
         run: node scripts/check-pilot-routes.mjs
       - name: Title/description únicos (serviço×cidade, bairros, blog)
         env:
-          BASE_URL: http://localhost:8080
+          BASE_URL: http://127.0.0.1:8080
           MAX_URLS: "300"
         run: node scripts/check-title-meta-unique.mjs
       - name: Markup de preços (Offer/PriceSpecification × tabela visível)
         env:
-          BASE_URL: http://localhost:8080
+          BASE_URL: http://127.0.0.1:8080
         run: |
           npx playwright install --with-deps chromium >/dev/null
           node scripts/check-price-schema.mjs
       - name: Slots patrocinados (disclosure, fora da dobra, SEO neutro)
-        run: node scripts/check-ad-slots.mjs http://localhost:8080
+        run: node scripts/check-ad-slots.mjs http://127.0.0.1:8080
       - name: Relatório de paridade FAQ × FAQPage (CSV público)
 
         env:
-          BASE_URL: http://localhost:8080
+          BASE_URL: http://127.0.0.1:8080
           FAIL_ON_DIFF: "1"
         run: node scripts/report-faq-parity.mjs
       - name: Upload relatório de paridade FAQ
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: faq-parity
           path: |
@@ -166,7 +208,7 @@ jobs:
           if-no-files-found: ignore
       - name: SEO /atendimento (title/desc/H1/JSON-LD)
         env:
-          E2E_BASE_URL: http://localhost:8080
+          E2E_BASE_URL: http://127.0.0.1:8080
         run: node scripts/check-atendimento-seo.mjs
       - name: IndexNow infra + sitemap ping check
         env:
@@ -176,20 +218,20 @@ jobs:
       - name: Run targeted E2E (+ jsonld-presence + atendimento CTAs/FAQ/triage)
         run: npx playwright test e2e/whatsapp-funnel.spec.ts e2e/termos-e-condicoes.spec.ts e2e/seo-sitemap-robots.spec.ts e2e/como-funciona-mobile.spec.ts e2e/nap-consistency.spec.ts e2e/a11y-skiplink.spec.ts e2e/seo-h1.spec.ts e2e/seo-title-dedup.spec.ts e2e/funnel-mobile-no-skip.spec.ts e2e/jsonld-presence.spec.ts e2e/atendimento-whatsapp.spec.ts e2e/atendimento-symptom-triage.spec.ts e2e/atendimento-faq-jsonld.spec.ts e2e/localbusiness-jsonld.spec.ts e2e/breadcrumb-jsonld.spec.ts e2e/og-twitter-meta.spec.ts e2e/whatsapp-message-context.spec.ts e2e/whatsapp-prefill-fallback.spec.ts e2e/service-webpage-jsonld.spec.ts e2e/og-image-fallback.spec.ts e2e/service-gallery-order.spec.ts e2e/nap-consistency.spec.ts e2e/cta-accessibility.spec.ts e2e/business-wave-3t.spec.ts e2e/b2b-a11y-axe.spec.ts e2e/b2b-anchors-links.spec.ts e2e/funnel-console-gate.spec.ts e2e/consent-mode.spec.ts e2e/layout-quality.spec.ts e2e/faq-jsonld-hubs.spec.ts e2e/service-schema-completeness.spec.ts --retries=1 --trace=retain-on-failure
         env:
-          E2E_BASE_URL: http://localhost:8080
+          E2E_BASE_URL: http://127.0.0.1:8080
           CI: "true"
 
 
       - name: Upload titles-dump.csv on failure (seo-title-dedup)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: titles-dump
           path: test-results/**/titles-dump.csv
           if-no-files-found: ignore
       - name: Upload Playwright traces/screenshots on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: playwright-artifacts
           path: |
@@ -198,31 +240,46 @@ jobs:
           if-no-files-found: ignore
 
   a11y:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     needs: build
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
-      - name: Install deps
-        run: npm ci --no-audit --no-fund
+      - name: Install deps (canonical bun.lock)
+        run: bun install --frozen-lockfile
       - name: Install Playwright
         run: npx playwright install --with-deps chromium
       - name: Build
         run: npm run build
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
       - name: Start preview
-        run: npx vite preview --port 8080 &
+        run: |
+          test -s .output/server/wrangler.json
+          test -s .output/server/index.mjs
+          npx --yes wrangler@4.169.0 dev --config .output/server/wrangler.json --local --ip 127.0.0.1 --port 8080 > "$RUNNER_TEMP/nitro-preview.log" 2>&1 &
       - name: Wait for server
-        run: npx wait-on http://localhost:8080 --timeout 60000
+        run: |
+          for i in {1..120}; do
+            curl -sf http://127.0.0.1:8080/ >/dev/null && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/nitro-preview.log"
+          echo "::error::preview Nitro não subiu"; exit 1
       - name: Axe a11y (fail em serious/critical)
         env:
-          E2E_BASE_URL: http://localhost:8080
+          E2E_BASE_URL: http://127.0.0.1:8080
         run: npx playwright test e2e/a11y-axe.spec.ts --reporter=list 2>&1 | tee a11y-report.log
       - name: Upload a11y report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: a11y-report
           path: |
@@ -236,14 +293,16 @@ jobs:
     needs: [build, e2e]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 2
       - name: Detect changes in service/neighborhood pages
         id: changes
+        env:
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: |
           set -e
-          base="${{ github.event.before }}"
+          base="$PUSH_BEFORE_SHA"
           if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
             base="HEAD~1"
           fi
@@ -255,7 +314,7 @@ jobs:
             echo "ping=false" >> "$GITHUB_OUTPUT"
             echo "::notice::Sem mudanças em páginas de serviço/bairro/sitemap — IndexNow pulado."
           fi
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         if: steps.changes.outputs.ping == 'true'
         with:
           node-version: "20"
@@ -285,99 +344,146 @@ jobs:
             echo "::warning::SUPABASE_URL/ANON_KEY ausentes — pós-deploy de SEO pulado."
             exit 0
           fi
+          # Write the response directly; preserve the curl exit status.
           curl -sS --fail-with-body -X POST \
             "$SUPABASE_URL/functions/v1/seo-deploy-hook" \
             -H "Content-Type: application/json" \
             -H "apikey: $SUPABASE_ANON_KEY" \
-            -d '{"origem":"deploy"}' | tee seo-deploy-hook.json
+            -d '{"origem":"deploy"}' \
+            --output seo-deploy-hook.json && cat seo-deploy-hook.json
 
 
   lighthouse:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: build
     if: github.event_name == 'pull_request'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
-      - name: Install deps
-        run: npm ci --no-audit --no-fund
+      - name: Install deps (canonical bun.lock)
+        run: bun install --frozen-lockfile
       - name: Install Lighthouse CI
         run: npm i -g @lhci/cli@0.13.x
       - name: Build
         run: npm run build
-      - name: Lighthouse (desktop + mobile, non-blocking)
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: Lighthouse (desktop + mobile)
         run: |
-          npm run lh:desktop || echo "::warning::lh desktop falhou"
-          npm run lh:mobile || echo "::warning::lh mobile falhou"
+          status=0
+          npm run lh:desktop || status=1
+          npm run lh:mobile || status=1
+          exit "$status"
       - name: Core Web Vitals guard (bloqueia LCP/CLS/INP piores que o limite)
         run: npm run cwv:guard
       - name: Upload Lighthouse reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: lighthouse-reports
-          path: .lighthouseci
-          if-no-files-found: ignore
+          # LHCI writes into dot-directories; upload-artifact v4 excludes them
+          # by default. Limit the exception to generated JSON/HTML reports.
+          path: |
+            .lighthouseci/*.json
+            .lighthouseci/*.html
+            .lighthouseci-mobile/*.json
+            .lighthouseci-mobile/*.html
+          include-hidden-files: true
+          if-no-files-found: warn
 
 
 
   jsonld-audit:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     needs: build
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
-      - name: Install deps
-        run: npm ci --no-audit --no-fund
+      - name: Install deps (canonical bun.lock)
+        run: bun install --frozen-lockfile
       - name: Build
         run: npm run build
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
       - name: Start preview
-        run: npx vite preview --port 8080 &
+        run: |
+          test -s .output/server/wrangler.json
+          test -s .output/server/index.mjs
+          npx --yes wrangler@4.169.0 dev --config .output/server/wrangler.json --local --ip 127.0.0.1 --port 8080 > "$RUNNER_TEMP/nitro-preview.log" 2>&1 &
       - name: Wait for server
-        run: npx wait-on http://localhost:8080 --timeout 60000
+        run: |
+          for i in {1..120}; do
+            curl -sf http://127.0.0.1:8080/ >/dev/null && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/nitro-preview.log"
+          echo "::error::preview Nitro não subiu"; exit 1
       - name: Audit JSON-LD (/obrigado + /problemas/*)
         env:
-          BASE_URL: http://localhost:8080
+          BASE_URL: http://127.0.0.1:8080
         run: node scripts/audit-jsonld-obrigado-problemas.mjs | tee jsonld-audit.log
       - name: Upload JSON-LD audit log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: jsonld-audit
           path: jsonld-audit.log
           if-no-files-found: ignore
 
   ga4-utms:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     needs: build
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
-      - name: Install deps
-        run: npm ci --no-audit --no-fund
+      - name: Install deps (canonical bun.lock)
+        run: bun install --frozen-lockfile
       - name: Install Playwright
         run: npx playwright install --with-deps chromium
       - name: Build
         run: npm run build
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
       - name: Start preview
-        run: npx vite preview --port 8080 &
+        run: |
+          test -s .output/server/wrangler.json
+          test -s .output/server/index.mjs
+          npx --yes wrangler@4.169.0 dev --config .output/server/wrangler.json --local --ip 127.0.0.1 --port 8080 > "$RUNNER_TEMP/nitro-preview.log" 2>&1 &
       - name: Wait for server
-        run: npx wait-on http://localhost:8080 --timeout 60000
+        run: |
+          for i in {1..120}; do
+            curl -sf http://127.0.0.1:8080/ >/dev/null && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/nitro-preview.log"
+          echo "::error::preview Nitro não subiu"; exit 1
       - name: Validate GA4 UTMs (origem/bairro/servico)
         env:
-          BASE_URL: http://localhost:8080
+          BASE_URL: http://127.0.0.1:8080
         run: node scripts/validate-ga4-utms.mjs | tee ga4-utms.log
       - name: Upload GA4/UTM log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ga4-utms
           path: ga4-utms.log
@@ -388,13 +494,13 @@ jobs:
     timeout-minutes: 45
     if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
           cache: "npm"
       - name: Cache Lighthouse + Chromium (reduz variação de transferência)
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             ~/.cache/lighthouse
@@ -415,7 +521,7 @@ jobs:
         run: node scripts/lh-heavy-posts.mjs
       - name: Upload Lighthouse heavy-posts artifacts (JSON + MD + HTML)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: lh-heavy-posts
           path: |
@@ -427,33 +533,48 @@ jobs:
           if-no-files-found: ignore
 
   perf-local-pages:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     needs: build
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
-      - name: Install deps
-        run: npm ci --no-audit --no-fund
+      - name: Install deps (canonical bun.lock)
+        run: bun install --frozen-lockfile
       - name: Install Lighthouse
         run: npm i -g lighthouse@12
       - name: Build
         run: npm run build
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
       - name: Start preview
-        run: npx vite preview --port 8080 &
+        run: |
+          test -s .output/server/wrangler.json
+          test -s .output/server/index.mjs
+          npx --yes wrangler@4.169.0 dev --config .output/server/wrangler.json --local --ip 127.0.0.1 --port 8080 > "$RUNNER_TEMP/nitro-preview.log" 2>&1 &
       - name: Wait for server
-        run: npx wait-on http://localhost:8080 --timeout 60000
+        run: |
+          for i in {1..120}; do
+            curl -sf http://127.0.0.1:8080/ >/dev/null && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/nitro-preview.log"
+          echo "::error::preview Nitro não subiu"; exit 1
       - name: Lighthouse páginas de bairro/cidade (LCP/CLS/TBT + gate de regressão)
         env:
-          BASE_URL: http://localhost:8080
+          BASE_URL: http://127.0.0.1:8080
           SAMPLE: "8"
           LH_FAIL_ON_REGRESSION: "1"
         run: node scripts/lh-local-pages.mjs
       - name: Upload relatório de performance local
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: perf-local-pages
           path: |
@@ -462,30 +583,45 @@ jobs:
           if-no-files-found: ignore
 
   images-404:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     needs: build
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
-      - name: Install deps
-        run: npm ci --no-audit --no-fund
+      - name: Install deps (canonical bun.lock)
+        run: bun install --frozen-lockfile
       - name: Build
         run: npm run build
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
       - name: Start preview
-        run: npx vite preview --port 8080 &
+        run: |
+          test -s .output/server/wrangler.json
+          test -s .output/server/index.mjs
+          npx --yes wrangler@4.169.0 dev --config .output/server/wrangler.json --local --ip 127.0.0.1 --port 8080 > "$RUNNER_TEMP/nitro-preview.log" 2>&1 &
       - name: Wait for server
-        run: npx wait-on http://localhost:8080 --timeout 60000
+        run: |
+          for i in {1..120}; do
+            curl -sf http://127.0.0.1:8080/ >/dev/null && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/nitro-preview.log"
+          echo "::error::preview Nitro não subiu"; exit 1
       - name: Crawl /blog + /problemas/* for broken images/fonts/CSS
         env:
-          BASE_URL: http://localhost:8080
+          BASE_URL: http://127.0.0.1:8080
           SAMPLE: "25"
         run: node scripts/check-images-404.mjs | tee images-404.log
       - name: Upload images-404 log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: images-404
           path: images-404.log
@@ -500,7 +636,7 @@ jobs:
       contents: read
     steps:
       - name: Baixar artefatos de perf/imagens
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: artifacts
           merge-multiple: true
@@ -526,7 +662,7 @@ jobs:
             fi
           } > pr-summary.md
       - name: Comentar no PR
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@773744901bac0e8cbb5a0dc842800d45e9b2b405 # v2
         with:
           header: ci-perf-summary
           path: pr-summary.md

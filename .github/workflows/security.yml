@@ -21,39 +21,117 @@ jobs:
     name: Dependency audit + secret scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: latest
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # 1) Fail the build on high/critical npm vulnerabilities.
-      - name: npm audit (high+critical)
-        run: |
-          set -e
-          bunx --bun npm audit --audit-level=high --json > audit.json || true
-          node -e "const r=require('./audit.json');const m=r.metadata?.vulnerabilities||{};const bad=(m.high||0)+(m.critical||0);console.log('high:',m.high,'critical:',m.critical);if(bad>0){process.exit(1)}"
+      # 1) Audit the same frozen dependency graph installed above (bun.lock).
+      #    Fail closed on high/critical vulnerabilities or registry errors.
+      - name: Dependency audit (high+critical)
+        run: bun audit --audit-level=high
 
-      # 2) Block secrets being committed.
+      # 2) Block secrets being committed with the upstream MIT-licensed CLI.
+      #    Keep this gate blocking, preserve full history for scheduled scans,
+      #    and scan the entire PR/push range. Never print detected secrets.
       - name: Gitleaks secret scan
-        uses: gitleaks/gitleaks-action@v2
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          tool_dir="$(mktemp -d)"
+          trap 'rm -rf "$tool_dir"' EXIT
+          curl --fail --silent --show-error --location --retry 3 \
+            -o "$tool_dir/gitleaks.tar.gz" \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $tool_dir/gitleaks.tar.gz" | sha256sum --check
+          tar -xzf "$tool_dir/gitleaks.tar.gz" -C "$tool_dir" gitleaks
+          log_opts="--all"
+          case "$EVENT_NAME" in
+            pull_request)
+              git cat-file -e "${PR_BASE_SHA}^{commit}"
+              log_opts="${PR_BASE_SHA}..HEAD"
+              ;;
+            push)
+              if [[ "$PUSH_BEFORE_SHA" =~ ^[0-9a-f]{40}$ && "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]] && git cat-file -e "${PUSH_BEFORE_SHA}^{commit}"; then
+                log_opts="${PUSH_BEFORE_SHA}..HEAD"
+              fi
+              ;;
+          esac
+          "$tool_dir/gitleaks" git --redact=100 --exit-code=1 --log-opts="$log_opts" .
 
       # 3) Static analysis on JS/TS.
-      - name: Semgrep (OWASP/React rulesets)
-        uses: returntocorp/semgrep-action@v1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
-          config: >-
-            p/owasp-top-ten
-            p/javascript
-            p/typescript
-            p/react
+          python-version: "3.12"
+      - name: Semgrep (OWASP/React rulesets)
+        env:
+          SEMGREP_SEND_METRICS: "off"
+        run: |
+          set -euo pipefail
+          python -m pip install 'semgrep==1.187.0'
+          semgrep --version
+          report="$(mktemp "$RUNNER_TEMP/semgrep-result.XXXXXX")"
+          trap 'rm -f "$report"' EXIT
+          scan_status=0
+          semgrep scan --error --strict --metrics=off \
+            --config p/owasp-top-ten \
+            --config p/javascript \
+            --config p/typescript \
+            --config p/react --json-output="$report" . || scan_status=$?
+          if [ "$scan_status" -ne 0 ]; then
+            # Preserve the scanner's exit code and report only diagnostic metadata.
+            python - "$report" <<'PY'
+          import json
+          import re
+          import sys
+
+          # Only fixed engine categories and syntactically valid rule IDs are
+          # logged. Never print raw error messages, snippets or rule captures.
+          rule_id_pattern = re.compile(r"[A-Za-z0-9_.-]{1,256}")
+          categories = {
+              "no-token-location": r"no.?token.?location|no token location",
+              "metavariable-pattern": r"metavariable-pattern failed|does not bind to a sub-program",
+              "regex-engine": r"pcre|regex(?:p)?(?: engine| error| backtrack)",
+              "resource-limit": r"out of memory|stack overflow|timed? out|timeout",
+              "too-many-matches": r"too many matches",
+          }
+
+          try:
+              with open(sys.argv[1], encoding="utf-8") as source:
+                  result = json.load(source)
+              errors = result.get("errors", [])
+              print(f"Semgrep diagnostic errors: {len(errors)}")
+              for error in errors:
+                  diagnostic = {
+                      key: error.get(key) for key in ("code", "level", "type", "path", "start", "end")
+                      if key in error
+                  }
+                  message = " ".join(str(error.get(key, "")) for key in ("message", "short_msg", "long_msg"))
+                  rule_id = error.get("rule_id")
+                  if not rule_id:
+                      match = re.search(r"Internal matching error when running ([A-Za-z0-9_.-]{1,256}) on ", message)
+                      rule_id = match.group(1) if match else None
+                  if isinstance(rule_id, str) and rule_id_pattern.fullmatch(rule_id):
+                      diagnostic["rule_id"] = rule_id
+                  diagnostic["engine_categories"] = [
+                      category for category, pattern in categories.items()
+                      if re.search(pattern, message, re.IGNORECASE)
+                  ]
+                  print("Semgrep diagnostic: " + json.dumps(diagnostic, ensure_ascii=True))
+          except (OSError, ValueError, TypeError, AttributeError) as exc:
+              print(f"Semgrep diagnostic report unavailable ({type(exc).__name__})")
+          PY
+          fi
+          exit "$scan_status"
 
       # 4) Guard against regressions in security HTTP headers.
       - name: Verify security headers in public/_headers
@@ -64,8 +142,36 @@ jobs:
         run: bun scripts/check-rls-migrations.ts
 
       # 6) Guard against SEO regressions on the landing shell (title / desc / unique H1).
-      - name: Verify SEO basics on index.html
-        run: bun scripts/check-seo-basics.ts index.html
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: Build SSR for SEO basics
+        run: bun run build
+      - name: Verify SEO basics on the rendered SSR homepage
+        run: |
+          set -euo pipefail
+          test -s .output/server/wrangler.json
+          test -s .output/server/index.mjs
+          html="$(mktemp "$RUNNER_TEMP/seo-home.XXXXXX")"
+          log="$RUNNER_TEMP/security-nitro-preview.log"
+          npx --yes wrangler@4.169.0 dev --config .output/server/wrangler.json --local --ip 127.0.0.1 --port 4173 > "$log" 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true; rm -f "$html"' EXIT
+          ready=0
+          for i in {1..120}; do
+            if code="$(curl --fail --silent --show-error --max-time 5 --output "$html" --write-out '%{http_code}' http://127.0.0.1:4173/)" && [ "$code" = 200 ]; then
+              ready=1
+              break
+            fi
+            if ! kill -0 "$preview_pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if [ "$ready" != 1 ]; then
+            cat "$log"
+            echo "::error::preview Nitro não respondeu HTTP 200"; exit 1
+          fi
+          test -s "$html"
+          bun scripts/check-seo-basics.ts "$html"
 
       # 7) Block CNPJ / número de WhatsApp visível em superfícies publicadas.
       - name: Brand privacy gate (sem CNPJ, sem WhatsApp visível)
@@ -101,7 +207,7 @@ jobs:
       # 10) Alerta: abre issue no repositório quando o scan AGENDADO falha.
       - name: Abrir issue de alerta (scan agendado falhou)
         if: failure() && github.event_name == 'schedule'
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             const { owner, repo } = context.repo;

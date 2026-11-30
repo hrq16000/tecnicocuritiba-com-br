@@ -1,3 +1,4 @@
+import { serializeJsonLd } from "@/lib/serializeJsonLd";
 // @ts-nocheck — legacy file silenced during TanStack migration (see .lovable/migrate-to-tanstack/tsc-silenced.json)
 import { ImageObjectSchema } from "@/components/ImageObjectSchema";
 import { mainImageKeyFor } from "@/components/LocalPhotoGallery";
@@ -154,7 +155,7 @@ export const BairroTemplate = ({ data }: BairroTemplateProps) => {
         { name: data.nome, path: `/bairros/${data.slug}` }
       ]} />
       <JsonLdSchema />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localSchema) }} />
+      <script type="application/ld+json">{serializeJsonLd(localSchema)}</script>
       <Header />
       <Breadcrumbs
         items={[

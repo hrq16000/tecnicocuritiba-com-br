@@ -644,7 +644,7 @@ sudo certbot renew --dry-run`}</code></pre>
           <li>Oculte a versão do servidor (<code>ServerTokens Prod</code> / <code>server_tokens off</code>)</li>
           <li>Configure headers de segurança: X-Frame-Options, X-Content-Type-Options, CSP</li>
           <li>Use fail2ban para proteger contra brute-force</li>
-          <li>Mantenha tudo atualizado: <code>sudo apt update && sudo apt upgrade</code></li>
+          <li>Mantenha tudo atualizado: <code>sudo apt update &amp;&amp; sudo apt upgrade</code></li>
         </ul>
 
         <div className="bg-accent/10 rounded-xl p-6 my-8">
@@ -4990,7 +4990,7 @@ Description: Navegação web + DNS`}</code></pre>
         <h2>11. Backup e Restauração</h2>
         <p>Sempre mantenha backup da configuração:</p>
         <ul>
-          <li><strong>Diagnostics → Backup & Restore</strong> — exporta arquivo XML com todas as configurações</li>
+          <li><strong>Diagnostics → Backup &amp; Restore</strong> — exporta arquivo XML com todas as configurações</li>
           <li>Configure backup automático com o pacote <strong>AutoConfigBackup</strong></li>
           <li>Armazene backups em local seguro fora do pfSense</li>
         </ul>
@@ -6447,7 +6447,7 @@ which bash python3   # caminho dos interpretadores`}</code></pre>
         <p>Servidores Linux são alvos constantes na internet. Seguir boas práticas não é opcional, é obrigatório.</p>
         <ul>
           <li><strong>Nunca rode como root</strong> em uso normal — use sudo apenas quando necessário</li>
-          <li><strong>Mantenha o sistema atualizado</strong> — <code>sudo apt update && sudo apt upgrade</code> semanalmente</li>
+          <li><strong>Mantenha o sistema atualizado</strong> — <code>sudo apt update &amp;&amp; sudo apt upgrade</code> semanalmente</li>
           <li><strong>Configure firewall</strong> — UFW para desktops, iptables/nftables para servidores</li>
           <li><strong>Desabilite serviços não usados</strong> — menos superfície de ataque</li>
           <li><strong>Use chaves SSH</strong> em vez de senha — desabilite login por senha em produção</li>
@@ -6567,7 +6567,7 @@ which bash python3   # caminho dos interpretadores`}</code></pre>
         <p>Servidores Linux são alvos constantes na internet. Seguir boas práticas não é opcional, é obrigatório.</p>
         <ul>
           <li><strong>Nunca rode como root</strong> em uso normal — use sudo apenas quando necessário</li>
-          <li><strong>Mantenha o sistema atualizado</strong> — <code>sudo apt update && sudo apt upgrade</code> semanalmente</li>
+          <li><strong>Mantenha o sistema atualizado</strong> — <code>sudo apt update &amp;&amp; sudo apt upgrade</code> semanalmente</li>
           <li><strong>Configure firewall</strong> — UFW para desktops, iptables/nftables para servidores</li>
           <li><strong>Desabilite serviços não usados</strong> — menos superfície de ataque</li>
           <li><strong>Use chaves SSH</strong> em vez de senha — desabilite login por senha em produção</li>
@@ -6687,7 +6687,7 @@ which bash python3   # caminho dos interpretadores`}</code></pre>
         <p>Servidores Linux são alvos constantes na internet. Seguir boas práticas não é opcional, é obrigatório.</p>
         <ul>
           <li><strong>Nunca rode como root</strong> em uso normal — use sudo apenas quando necessário</li>
-          <li><strong>Mantenha o sistema atualizado</strong> — <code>sudo apt update && sudo apt upgrade</code> semanalmente</li>
+          <li><strong>Mantenha o sistema atualizado</strong> — <code>sudo apt update &amp;&amp; sudo apt upgrade</code> semanalmente</li>
           <li><strong>Configure firewall</strong> — UFW para desktops, iptables/nftables para servidores</li>
           <li><strong>Desabilite serviços não usados</strong> — menos superfície de ataque</li>
           <li><strong>Use chaves SSH</strong> em vez de senha — desabilite login por senha em produção</li>
@@ -6807,7 +6807,7 @@ which bash python3   # caminho dos interpretadores`}</code></pre>
         <p>Servidores Linux são alvos constantes na internet. Seguir boas práticas não é opcional, é obrigatório.</p>
         <ul>
           <li><strong>Nunca rode como root</strong> em uso normal — use sudo apenas quando necessário</li>
-          <li><strong>Mantenha o sistema atualizado</strong> — <code>sudo apt update && sudo apt upgrade</code> semanalmente</li>
+          <li><strong>Mantenha o sistema atualizado</strong> — <code>sudo apt update &amp;&amp; sudo apt upgrade</code> semanalmente</li>
           <li><strong>Configure firewall</strong> — UFW para desktops, iptables/nftables para servidores</li>
           <li><strong>Desabilite serviços não usados</strong> — menos superfície de ataque</li>
           <li><strong>Use chaves SSH</strong> em vez de senha — desabilite login por senha em produção</li>
@@ -6927,7 +6927,7 @@ which bash python3   # caminho dos interpretadores`}</code></pre>
         <p>Servidores Linux são alvos constantes na internet. Seguir boas práticas não é opcional, é obrigatório.</p>
         <ul>
           <li><strong>Nunca rode como root</strong> em uso normal — use sudo apenas quando necessário</li>
-          <li><strong>Mantenha o sistema atualizado</strong> — <code>sudo apt update && sudo apt upgrade</code> semanalmente</li>
+          <li><strong>Mantenha o sistema atualizado</strong> — <code>sudo apt update &amp;&amp; sudo apt upgrade</code> semanalmente</li>
           <li><strong>Configure firewall</strong> — UFW para desktops, iptables/nftables para servidores</li>
           <li><strong>Desabilite serviços não usados</strong> — menos superfície de ataque</li>
           <li><strong>Use chaves SSH</strong> em vez de senha — desabilite login por senha em produção</li>
@@ -7047,7 +7047,7 @@ which bash python3   # caminho dos interpretadores`}</code></pre>
         <p>Servidores Linux são alvos constantes na internet. Seguir boas práticas não é opcional, é obrigatório.</p>
         <ul>
           <li><strong>Nunca rode como root</strong> em uso normal — use sudo apenas quando necessário</li>
-          <li><strong>Mantenha o sistema atualizado</strong> — <code>sudo apt update && sudo apt upgrade</code> semanalmente</li>
+          <li><strong>Mantenha o sistema atualizado</strong> — <code>sudo apt update &amp;&amp; sudo apt upgrade</code> semanalmente</li>
           <li><strong>Configure firewall</strong> — UFW para desktops, iptables/nftables para servidores</li>
           <li><strong>Desabilite serviços não usados</strong> — menos superfície de ataque</li>
           <li><strong>Use chaves SSH</strong> em vez de senha — desabilite login por senha em produção</li>
@@ -7167,7 +7167,7 @@ which bash python3   # caminho dos interpretadores`}</code></pre>
         <p>Servidores Linux são alvos constantes na internet. Seguir boas práticas não é opcional, é obrigatório.</p>
         <ul>
           <li><strong>Nunca rode como root</strong> em uso normal — use sudo apenas quando necessário</li>
-          <li><strong>Mantenha o sistema atualizado</strong> — <code>sudo apt update && sudo apt upgrade</code> semanalmente</li>
+          <li><strong>Mantenha o sistema atualizado</strong> — <code>sudo apt update &amp;&amp; sudo apt upgrade</code> semanalmente</li>
           <li><strong>Configure firewall</strong> — UFW para desktops, iptables/nftables para servidores</li>
           <li><strong>Desabilite serviços não usados</strong> — menos superfície de ataque</li>
           <li><strong>Use chaves SSH</strong> em vez de senha — desabilite login por senha em produção</li>
@@ -7287,7 +7287,7 @@ which bash python3   # caminho dos interpretadores`}</code></pre>
         <p>Servidores Linux são alvos constantes na internet. Seguir boas práticas não é opcional, é obrigatório.</p>
         <ul>
           <li><strong>Nunca rode como root</strong> em uso normal — use sudo apenas quando necessário</li>
-          <li><strong>Mantenha o sistema atualizado</strong> — <code>sudo apt update && sudo apt upgrade</code> semanalmente</li>
+          <li><strong>Mantenha o sistema atualizado</strong> — <code>sudo apt update &amp;&amp; sudo apt upgrade</code> semanalmente</li>
           <li><strong>Configure firewall</strong> — UFW para desktops, iptables/nftables para servidores</li>
           <li><strong>Desabilite serviços não usados</strong> — menos superfície de ataque</li>
           <li><strong>Use chaves SSH</strong> em vez de senha — desabilite login por senha em produção</li>
@@ -9778,7 +9778,7 @@ crontab -e
         <p>Em <strong>Configurações → Sistema → Backup</strong> ative <strong>Fazer backup pelo Google One</strong>. Salva apps instalados, papéis de parede, senhas Wi-Fi e configurações.</p>
 
         <h2>Mensagens SMS</h2>
-        <p>Use o app <strong>SMS Backup & Restore</strong> da Play Store. Salva tudo no Google Drive.</p>
+        <p>Use o app <strong>SMS Backup &amp; Restore</strong> da Play Store. Salva tudo no Google Drive.</p>
 
         <h2>Como Restaurar no Celular Novo</h2>
         <p>Ao ligar o celular novo, escolha <strong>Copiar do dispositivo</strong> ou faça login com sua conta Google. Tudo volta automaticamente.</p>

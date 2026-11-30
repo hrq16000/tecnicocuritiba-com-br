@@ -13,15 +13,16 @@ import { SITE, serviceOffer } from "@/lib/jsonLd";
 
 const WHATSAPP_URL = "https://wa.me/5541997452053?text=" + encodeURIComponent("Olá! Quero suporte de TI para minha empresa em Curitiba.");
 
-const BAIRROS_COMERCIAIS = [
-  { nome: "Batel", slug: "batel" },
-  { nome: "Centro", slug: "centro" },
-  { nome: "Centro Cívico", slug: "centro-civico" },
-  { nome: "Alto da Glória", slug: "alto-da-gloria" },
-  { nome: "Água Verde", slug: "agua-verde" },
-  { nome: "Ecoville", slug: "ecoville" },
-  { nome: "Champagnat", slug: "champagnat" },
-  { nome: "Rebouças", slug: "reboucas" },
+// Somente bairros com página local publicada recebem link; os demais mantêm a cobertura informada.
+const BAIRROS_COMERCIAIS: { nome: string; path: string | null }[] = [
+  { nome: "Batel", path: "/bairros/batel" },
+  { nome: "Centro", path: "/bairros/centro" },
+  { nome: "Centro Cívico", path: null },
+  { nome: "Alto da Glória", path: "/bairros/alto-da-gloria" },
+  { nome: "Água Verde", path: "/bairros/agua-verde" },
+  { nome: "Ecoville", path: null },
+  { nome: "Champagnat", path: null },
+  { nome: "Rebouças", path: "/bairros/reboucas" },
 ];
 
 const CIDADES_RMC = [
@@ -167,17 +168,23 @@ export default function EmpresaTICuritiba() {
 
         <section className="max-w-5xl mx-auto mb-14" aria-labelledby="bairros-comerciais">
           <h2 id="bairros-comerciais" className="scroll-mt-24 text-2xl md:text-3xl font-heading font-bold text-center mb-2">Atendimento nos principais polos comerciais</h2>
-          <p className="text-center text-muted-foreground mb-8">Empresas em Curitiba — clique no bairro e veja detalhes locais.</p>
+          <p className="text-center text-muted-foreground mb-8">Empresas em Curitiba — consulte os detalhes locais nos bairros com página disponível. Os demais polos também são atendidos.</p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {BAIRROS_COMERCIAIS.map((b) => (
+            {BAIRROS_COMERCIAIS.map((b) => b.path ? (
               <Link
-                key={b.slug}
-                to={`/bairros/${b.slug}`}
+                key={b.nome}
+                to={b.path}
                 className="bg-card border border-border rounded-lg px-4 py-3 text-center hover:border-accent hover:bg-accent/5 transition-all group"
               >
-                <MapPin className="h-4 w-4 text-accent mx-auto mb-1" />
+                <MapPin className="h-4 w-4 text-accent mx-auto mb-1" aria-hidden="true" />
                 <span className="text-sm font-medium text-foreground group-hover:text-accent">{b.nome}</span>
               </Link>
+            ) : (
+              <div key={b.nome} className="bg-card border border-border rounded-lg px-4 py-3 text-center">
+                <MapPin className="h-4 w-4 text-muted-foreground mx-auto mb-1" aria-hidden="true" />
+                <span className="text-sm font-medium text-foreground">{b.nome}</span>
+                <span className="block text-xs text-muted-foreground">Área atendida</span>
+              </div>
             ))}
           </div>
         </section>
