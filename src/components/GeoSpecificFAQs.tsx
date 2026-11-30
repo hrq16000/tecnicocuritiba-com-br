@@ -1,3 +1,4 @@
+import { serializeJsonLd } from "@/lib/serializeJsonLd";
 import React from "react";
 import {
   Accordion,
@@ -196,9 +197,7 @@ export const GeoSpecificFAQs = ({ bairroSlug, bairroNome, cidadeNome }: GeoSpeci
       {/* Schema FAQPage */}
       <script
         data-jsonld-scope="local"
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
-      />
+        type="application/ld+json">{serializeJsonLd(faqSchema)}</script>
 
       <div className="container mx-auto">
         <div className="max-w-3xl mx-auto">

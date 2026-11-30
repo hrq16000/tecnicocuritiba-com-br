@@ -1,3 +1,4 @@
+import { serializeJsonLd } from "@/lib/serializeJsonLd";
 import { useEffect } from "react";
 import { PageSEO } from "@/components/PageSEO";
 import { Link } from "react-router-dom";
@@ -40,14 +41,14 @@ const CFTVCityTemplate = ({ city, slug, metaTitle, metaDescription, neighborhood
   return (
     <div className="min-h-screen bg-background">
       <PageSEO title={metaTitle} description={metaDescription} path={`/cftv/${slug}`} breadcrumbs={[{ name: "Início", path: "/" }, { name: "CFTV", path: "/cftv" }, { name: city, path: `/cftv/${slug}` }]} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+      <script type="application/ld+json">{serializeJsonLd({
         "@context": "https://schema.org",
         "@type": "Service",
         "name": `Instalação de Câmeras de Segurança em ${city}`,
         "provider": { "@type": "Organization", "name": "Mileuma Soluções / Mestre dos Serviços" },
         "areaServed": { "@type": "City", "name": city },
         "offers": { "@type": "Offer", "price": "1350.00", "priceCurrency": "BRL" }
-      })}} />
+      })}</script>
 
       <Header />
       <main id="main-content">

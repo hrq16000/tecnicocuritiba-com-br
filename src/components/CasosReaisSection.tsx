@@ -1,3 +1,4 @@
+import { serializeJsonLd } from "@/lib/serializeJsonLd";
 // @ts-nocheck — legacy file silenced during TanStack migration (see .lovable/migrate-to-tanstack/tsc-silenced.json)
 import { Quote, Clock, Wrench, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -131,7 +132,7 @@ export const CasosReaisSection = ({ categoria, titulo = "Casos reais de bancada"
 
   return (
     <section className={`py-10 bg-secondary/40 border-y border-border ${className}`} aria-labelledby="casos-reais">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json">{serializeJsonLd(jsonLd)}</script>
       <div className="container mx-auto px-4">
         <div className="max-w-5xl mx-auto">
           <div className="mb-6 text-center">
