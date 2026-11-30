@@ -3,10 +3,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { serializeJsonLd } from "./serializeJsonLd";
 
 describe("serializeJsonLd", () => {
+  // HTML tokens in the hostile JSON are data, not JSX images.
+  const imgOpen = "<" + "img";
   const value = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: [{ name: "Curitiba & região", text: "</ScRiPt><img src=x onerror=alert(1)><!--<script>" }],
+    mainEntity: [{ name: "Curitiba & região", text: `</ScRiPt>${imgOpen} src=x onerror=alert(1)><!--<script>` }],
   };
 
   it("preserves the schema data and escapes every literal less-than sign", () => {
@@ -21,7 +23,7 @@ describe("serializeJsonLd", () => {
     );
     const match = html.match(/^<script type="application\/ld\+json" data-jsonld-scope="local">([\s\S]*)<\/script>$/);
     expect(match).not.toBeNull();
-    expect(html).not.toContain("<img");
+    expect(html).not.toContain(imgOpen);
     expect(JSON.parse(match![1])).toEqual(value);
   });
 });
