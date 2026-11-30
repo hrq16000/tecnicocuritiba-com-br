@@ -127,7 +127,7 @@ export default function AreasAtendidas() {
             >
               <iframe
                 title="Mapa da área de atendimento em Curitiba e Região Metropolitana"
-                src="https://www.google.com/maps?q=Curitiba,+PR&output=embed"
+                src="https://www.google.com/maps?q=Curitiba,+PR&amp;output=embed"
                 width="100%"
                 height="380"
                 loading="lazy"

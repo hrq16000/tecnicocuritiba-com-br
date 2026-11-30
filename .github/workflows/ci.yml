@@ -298,9 +298,11 @@ jobs:
           fetch-depth: 2
       - name: Detect changes in service/neighborhood pages
         id: changes
+        env:
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: |
           set -e
-          base="${{ github.event.before }}"
+          base="$PUSH_BEFORE_SHA"
           if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
             base="HEAD~1"
           fi
