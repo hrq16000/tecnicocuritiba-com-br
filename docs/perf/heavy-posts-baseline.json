@@ -1,0 +1,122 @@
+{
+  "alto-falante-queimado-curitiba": {
+    "mobile": {
+      "lcp": 6704.7210000000005,
+      "bytes": 941685,
+      "score": 0.67
+    },
+    "desktop": {
+      "lcp": 1404.6280000000002,
+      "bytes": 979368,
+      "score": 0.95
+    }
+  },
+  "por-que-conserto-placa-mae-custa-caro-curitiba": {
+    "mobile": {
+      "lcp": 6631.242,
+      "bytes": 942724,
+      "score": 0.72
+    },
+    "desktop": {
+      "lcp": 1527.9015,
+      "bytes": 979350,
+      "score": 0.94
+    }
+  },
+  "tv-listras-horizontais-verticais-conserto-curitiba": {
+    "mobile": {
+      "lcp": 6651.024500000001,
+      "bytes": 941719,
+      "score": 0.67
+    },
+    "desktop": {
+      "lcp": 1477.3564999999999,
+      "bytes": 980577,
+      "score": 0.93
+    }
+  },
+  "listras-tela-celular-apos-atualizacao-curitiba": {
+    "mobile": {
+      "lcp": 6854.491000000002,
+      "bytes": 941768,
+      "score": 0.68
+    },
+    "desktop": {
+      "lcp": 1495.3769999999997,
+      "bytes": 979468,
+      "score": 0.94
+    }
+  },
+  "conserto-computador-domicilio-curitiba": {
+    "mobile": {
+      "lcp": 6541.246999999999,
+      "bytes": 941698,
+      "score": 0.68
+    },
+    "desktop": {
+      "lcp": 1438.01,
+      "bytes": 980489,
+      "score": 0.94
+    }
+  },
+  "impressora-erro-conexao-usb-wifi-curitiba": {
+    "mobile": {
+      "lcp": 6791.582999999999,
+      "bytes": 949469,
+      "score": 0.7
+    },
+    "desktop": {
+      "lcp": 1515.657,
+      "bytes": 949448,
+      "score": 0.94
+    }
+  },
+  "notebook-nao-conecta-bluetooth-curitiba": {
+    "mobile": {
+      "lcp": 6746.1765000000005,
+      "bytes": 941793,
+      "score": 0.68
+    },
+    "desktop": {
+      "lcp": 1498.7210000000002,
+      "bytes": 941642,
+      "score": 0.94
+    }
+  },
+  "computador-desligando-apos-segundos-curitiba": {
+    "mobile": {
+      "lcp": 6786.360000000001,
+      "bytes": 942789,
+      "score": 0.68
+    },
+    "desktop": {
+      "lcp": 1495.4089999999999,
+      "bytes": 941477,
+      "score": 0.94
+    }
+  },
+  "computador-com-cheiro-de-queimado-curitiba": {
+    "mobile": {
+      "lcp": 6745.1900000000005,
+      "bytes": 942759,
+      "score": 0.71
+    },
+    "desktop": {
+      "lcp": 1292.859,
+      "bytes": 942881,
+      "score": 0.95
+    }
+  },
+  "impressora-cartucho-nao-reconhece-curitiba": {
+    "mobile": {
+      "lcp": 6662.3330000000005,
+      "bytes": 932156,
+      "score": 0.75
+    },
+    "desktop": {
+      "lcp": 1544.628,
+      "bytes": 949512,
+      "score": 0.94
+    }
+  }
+}
